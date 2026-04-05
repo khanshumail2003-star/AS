@@ -1,0 +1,8 @@
+{
+  "name": "PrivyAI",
+  "description": "A secure AI-powered dashboard featuring AI Advisor, Secure Chat, Student Hub, and more.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
