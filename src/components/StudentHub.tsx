@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { GraduationCap, ArrowLeft, BookOpen, Calendar, ClipboardList, Users, Plus, Trash2, CheckCircle2, Circle, Loader2 } from 'lucide-react';
-import { db, auth, collection, addDoc, onSnapshot, query, orderBy, deleteDoc, doc, updateDoc, Timestamp, OperationType, handleFirestoreError } from '../lib/firebase';
+import { db, collection, addDoc, onSnapshot, query, orderBy, deleteDoc, doc, updateDoc, Timestamp, OperationType, handleFirestoreError } from '../lib/firebase';
 import { cn } from '../lib/utils';
+
+const MOCK_USER_ID = 'guest-user-123';
 
 interface Task {
   id: string;
@@ -22,9 +24,7 @@ export default function StudentHub({ onBack }: StudentHubProps) {
   const [isAdding, setIsAdding] = useState(false);
 
   useEffect(() => {
-    if (!auth.currentUser) return;
-
-    const tasksRef = collection(db, 'users', auth.currentUser.uid, 'tasks');
+    const tasksRef = collection(db, 'users', MOCK_USER_ID, 'tasks');
     const q = query(tasksRef, orderBy('createdAt', 'desc'));
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -35,7 +35,7 @@ export default function StudentHub({ onBack }: StudentHubProps) {
       setTasks(taskList);
       setIsLoading(false);
     }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, `users/${auth.currentUser?.uid}/tasks`);
+      handleFirestoreError(error, OperationType.LIST, `users/${MOCK_USER_ID}/tasks`);
     });
 
     return () => unsubscribe();
@@ -43,43 +43,41 @@ export default function StudentHub({ onBack }: StudentHubProps) {
 
   const addTask = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTaskTitle.trim() || !auth.currentUser) return;
+    if (!newTaskTitle.trim()) return;
 
     setIsAdding(true);
     try {
-      const tasksRef = collection(db, 'users', auth.currentUser.uid, 'tasks');
+      const tasksRef = collection(db, 'users', MOCK_USER_ID, 'tasks');
       await addDoc(tasksRef, {
-        userId: auth.currentUser.uid,
+        userId: MOCK_USER_ID,
         title: newTaskTitle.trim(),
         status: 'pending',
         createdAt: Timestamp.now()
       });
       setNewTaskTitle('');
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `users/${auth.currentUser?.uid}/tasks`);
+      handleFirestoreError(error, OperationType.CREATE, `users/${MOCK_USER_ID}/tasks`);
     } finally {
       setIsAdding(false);
     }
   };
 
   const toggleTask = async (task: Task) => {
-    if (!auth.currentUser) return;
     const newStatus = task.status === 'completed' ? 'pending' : 'completed';
     try {
-      const taskRef = doc(db, 'users', auth.currentUser.uid, 'tasks', task.id);
+      const taskRef = doc(db, 'users', MOCK_USER_ID, 'tasks', task.id);
       await updateDoc(taskRef, { status: newStatus });
     } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `users/${auth.currentUser?.uid}/tasks/${task.id}`);
+      handleFirestoreError(error, OperationType.UPDATE, `users/${MOCK_USER_ID}/tasks/${task.id}`);
     }
   };
 
   const deleteTask = async (taskId: string) => {
-    if (!auth.currentUser) return;
     try {
-      const taskRef = doc(db, 'users', auth.currentUser.uid, 'tasks', taskId);
+      const taskRef = doc(db, 'users', MOCK_USER_ID, 'tasks', taskId);
       await deleteDoc(taskRef);
     } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `users/${auth.currentUser?.uid}/tasks/${taskId}`);
+      handleFirestoreError(error, OperationType.DELETE, `users/${MOCK_USER_ID}/tasks/${taskId}`);
     }
   };
 

@@ -1,126 +1,26 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
     // ===============================================================
-    // Assumed Data Model
+    // PrivyAI Dashboard - Demo Rules (No Auth)
     // ===============================================================
-    //
-    // Collection: users
-    // Document ID: {userId}
-    // Fields:
-    //   - uid: string (required) - The unique identifier for the user.
-    //   - email: string (required, email format) - The user's email address.
-    //   - displayName: string (optional) - The user's display name.
-    //   - photoURL: string (optional, uri format) - The user's profile photo URL.
-    //   - role: string (required, enum: ["user", "admin"]) - The user's role.
-    //   - createdAt: timestamp (required) - When the profile was created.
-    //
-    // Collection: messages
-    // Document ID: {messageId}
-    // Fields:
-    //   - senderId: string (required) - The UID of the sender.
-    //   - receiverId: string (required) - The UID of the receiver.
-    //   - content: string (required, max 5000 chars) - The encrypted message content.
-    //   - timestamp: timestamp (required) - When the message was sent.
-    //
-    // Collection: users/{userId}/tasks
-    // Document ID: {taskId}
-    // Fields:
-    //   - userId: string (required) - The UID of the student.
-    //   - title: string (required, max 100 chars) - The task title.
-    //   - description: string (optional, max 1000 chars) - The task description.
-    //   - status: string (required, enum: ["pending", "in-progress", "completed"]) - The task status.
-    //   - dueDate: timestamp (optional) - The task due date.
-    //   - createdAt: timestamp (required) - When the task was created.
-    //
-    // ===============================================================
-
-    // ===============================================================
-    // Helper Functions
-    // ===============================================================
-    
-    function isAuthenticated() {
-      return request.auth != null;
-    }
-
-    function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
-    }
-
-    function isAdmin() {
-      return isAuthenticated() &&
-        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
-          (request.auth.token.email == "khanshumail2003@gmail.com" && request.auth.token.email_verified == true));
-    }
-
-    function isValidEmail(email) {
-      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
-    }
-
-    function hasRequiredFields(fields) {
-      return request.resource.data.keys().hasAll(fields);
-    }
-
-    function hasOnlyAllowedFields(fields) {
-      return request.resource.data.keys().hasOnly(fields);
-    }
-
-    // ===============================================================
-    // Domain Validators
-    // ===============================================================
-
-    function isValidUser(data) {
-      return hasRequiredFields(['uid', 'email', 'role', 'createdAt']) &&
-             hasOnlyAllowedFields(['uid', 'email', 'displayName', 'photoURL', 'role', 'createdAt']) &&
-             data.uid is string && data.uid == request.auth.uid &&
-             isValidEmail(data.email) &&
-             data.role in ['user', 'admin'] &&
-             data.createdAt is timestamp;
-    }
-
-    function isValidMessage(data) {
-      return hasRequiredFields(['senderId', 'receiverId', 'content', 'timestamp']) &&
-             hasOnlyAllowedFields(['senderId', 'receiverId', 'content', 'timestamp']) &&
-             data.senderId is string && data.senderId == request.auth.uid &&
-             data.receiverId is string &&
-             data.content is string && data.content.size() <= 5000 &&
-             data.timestamp is timestamp;
-    }
-
-    function isValidTask(data, userId) {
-      return hasRequiredFields(['userId', 'title', 'status', 'createdAt']) &&
-             hasOnlyAllowedFields(['userId', 'title', 'description', 'status', 'dueDate', 'createdAt']) &&
-             data.userId is string && data.userId == userId &&
-             data.title is string && data.title.size() <= 100 &&
-             data.status in ['pending', 'in-progress', 'completed'] &&
-             data.createdAt is timestamp;
-    }
-
-    // ===============================================================
-    // Rules
+    // WARNING: These rules allow anyone to read and write to the database.
+    // This is only for demo purposes because authentication was removed.
     // ===============================================================
 
     match /users/{userId} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == 'user' || isAdmin());
-      allow update: if isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == resource.data.role || isAdmin());
+      allow read, write: if true;
       
       match /tasks/{taskId} {
-        allow read: if isOwner(userId) || isAdmin();
-        allow create: if isOwner(userId) && isValidTask(request.resource.data, userId);
-        allow update: if isOwner(userId) && isValidTask(request.resource.data, userId);
-        allow delete: if isOwner(userId) || isAdmin();
+        allow read, write: if true;
       }
     }
 
     match /messages/{messageId} {
-      allow read: if isAuthenticated() && (request.auth.uid == resource.data.senderId || request.auth.uid == resource.data.receiverId || isAdmin());
-      allow create: if isAuthenticated() && isValidMessage(request.resource.data);
-      allow delete: if isAdmin();
+      allow read, write: if true;
     }
 
-    // Default deny
+    // Default deny for everything else
     match /{path=**} {
       allow read, write: if false;
     }

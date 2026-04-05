@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ShieldCheck, Lock, ArrowLeft, Send, User, ShieldAlert, Loader2 } from 'lucide-react';
-import { db, auth, collection, addDoc, onSnapshot, query, orderBy, limit, Timestamp, OperationType, handleFirestoreError } from '../lib/firebase';
+import { db, collection, addDoc, onSnapshot, query, orderBy, limit, Timestamp, OperationType, handleFirestoreError } from '../lib/firebase';
 import { cn } from '../lib/utils';
+
+const MOCK_USER_ID = 'guest-user-123';
 
 interface Message {
   id: string;
@@ -41,10 +43,10 @@ export default function SecureChat({ onBack }: SecureChatProps) {
         ...doc.data()
       })) as Message[];
       
-      // Map roles based on current user
+      // Map roles based on mock user
       const mappedMessages = newMessages.map(m => ({
         ...m,
-        role: m.senderId === auth.currentUser?.uid ? 'user' : 'other'
+        role: m.senderId === MOCK_USER_ID ? 'user' : 'other'
       })) as Message[];
 
       setMessages([
@@ -60,15 +62,15 @@ export default function SecureChat({ onBack }: SecureChatProps) {
   }, []);
 
   const handleSend = async () => {
-    if (!input.trim() || !auth.currentUser) return;
+    if (!input.trim()) return;
 
     const content = input.trim();
     setInput('');
 
     try {
       await addDoc(collection(db, 'messages'), {
-        senderId: auth.currentUser.uid,
-        receiverId: 'global', // Simple global chat for demo
+        senderId: MOCK_USER_ID,
+        receiverId: 'global',
         content: content,
         timestamp: Timestamp.now()
       });
